@@ -111,6 +111,15 @@ img.full{width:100%;border-radius:16px;display:block}
 .dt{fill:var(--card);stroke:var(--ac);stroke-width:2}.dl{fill:var(--ac);stroke:var(--card);stroke-width:3}
 #toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,10px);background:var(--tx);color:var(--card);padding:12px 20px;border-radius:999px;font-weight:700;font-size:15px;opacity:0;pointer-events:none;transition:.25s;z-index:30;white-space:nowrap}
 #toast.on{opacity:1;transform:translate(-50%,0)}
+.av{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;background:var(--seg)}
+.av0{display:grid;place-items:center;font-weight:800;color:var(--sub)}
+.rk{width:22px;text-align:center;font-size:18px;color:var(--sub)}
+.gcard{cursor:pointer}
+.pimg{width:100%;border-radius:16px;margin-top:12px;display:block;background:var(--seg)}
+.ptxt{margin-top:10px;font-size:17px;white-space:pre-wrap;word-break:break-word}
+.share{display:flex;align-items:center;gap:10px;margin-top:16px;font-weight:600}
+.share input{width:22px;height:22px;accent-color:var(--ac);flex:none;padding:0}
+nav button{font-size:11.5px}
 @keyframes up{from{transform:translateY(100%)}to{transform:none}}
 @keyframes fd{from{opacity:0}to{opacity:1}}
 </style>
@@ -135,16 +144,17 @@ const IC={
  img:sv+'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>',
  set:sv+'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
  cam:sv+'<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
+ users:sv+'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>',
  run:sv+'<circle cx="14" cy="4" r="2"/><path d="M8 21l3-6 3 2v5M6 12l3-4 4 1 3 4 3 1"/></svg>'
 };
-const TABS=[{id:'home',n:'오늘'},{id:'log',n:'기록'},{id:'weight',n:'체중'},{id:'photo',n:'사진'},{id:'set',n:'설정'}];
-const TICON={home:IC.home,log:IC.log,weight:IC.chart,photo:IC.img,set:IC.set};
+const TABS=[{id:'home',n:'오늘'},{id:'log',n:'기록'},{id:'weight',n:'체중'},{id:'photo',n:'사진'},{id:'group',n:'함께'},{id:'set',n:'설정'}];
+const TICON={home:IC.home,log:IC.log,weight:IC.chart,photo:IC.img,group:IC.users,set:IC.set};
 const MEALS=['아침','점심','저녁','간식'];
 const WT=[['걷기',3.5],['달리기',8],['자전거',6],['근력',5],['홈트',4.5],['요가',2.5],['수영',7],['등산',6.5],['기타',4]];
 
 let D;try{D=JSON.parse(localStorage.getItem(K)||'null')}catch(e){D=null}
 D=D||{};D.settings={goalKcal:1800,waterGoal:8,goalWeight:'',height:'',...(D.settings||{})};D.days=D.days||{};D.body=D.body||[];
-const save=()=>localStorage.setItem(K,JSON.stringify(D));
+const save=()=>{localStorage.setItem(K,JSON.stringify(D));if(typeof syncSoon==='function')syncSoon()};
 
 const p2=n=>String(n).padStart(2,'0');
 const ymd=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
@@ -297,7 +307,7 @@ function addMeal(){
  ${fav.length?`<span class="lbl">자주 먹은 음식</span><div class="chips" id="fv">${fav.map(([n,c])=>`<button class="chip" data-n="${esc(n)}" data-k="${c.k}">${esc(n)} · ${c.k}</button>`).join('')}</div>`:''}
  <label class="lbl" for="fn">음식 이름</label><input id="fn" placeholder="예: 닭가슴살 샐러드" autocomplete="off">
  <label class="lbl" for="fk">칼로리 (kcal)</label><input id="fk" type="number" inputmode="numeric" placeholder="모르면 비워 두세요">
- <span class="lbl">사진 (선택)</span>${pickHTML}<button class="btn" id="ok">저장</button>`,(el,close)=>{
+ <span class="lbl">사진 (선택)</span>${pickHTML}${shareBox(true)}<button class="btn" id="ok">저장</button>`,(el,close)=>{
   chipSel(el,'#mc .chip',b=>meal=b.dataset.m);
   el.querySelectorAll('#fv .chip').forEach(b=>b.onclick=()=>{el.querySelector('#fn').value=b.dataset.n;el.querySelector('#fk').value=b.dataset.k});
   photoPicker(el,b=>photo=b);
@@ -305,7 +315,7 @@ function addMeal(){
    const name=el.querySelector('#fn').value.trim(),kcal=+el.querySelector('#fk').value||0;
    if(!name&&!kcal&&!photo)return toast('음식 이름이나 사진을 넣어 주세요');
    let pid=null;if(photo){pid=uid();await putP(pid,photo)}
-   day(cur).meals.push({id:uid(),meal,name,kcal,pid});save();close();render();toast('식단을 기록했어요');
+   day(cur).meals.push({id:uid(),meal,name,kcal,pid});save();close();render();toast('식단을 기록했어요');maybeShare(el,{type:'meal',text:(meal+' · '+name).replace(/ · $/,''),kcal,blob:photo});
   };
  });
 }
@@ -330,9 +340,9 @@ function addW(){
 }
 function addBody(){
  let photo=null;
- sheet(`<h2>몸 사진 추가</h2><label class="lbl" for="bd">날짜</label><input id="bd" type="date" value="${today()}" max="${today()}"><span class="lbl">사진</span>${pickHTML}<button class="btn" id="ok">저장</button>`,(el,close)=>{
+ sheet(`<h2>몸 사진 추가</h2><label class="lbl" for="bd">날짜</label><input id="bd" type="date" value="${today()}" max="${today()}"><span class="lbl">사진</span>${pickHTML}${shareBox(false)}<button class="btn" id="ok">저장</button>`,(el,close)=>{
   photoPicker(el,b=>photo=b);
-  el.querySelector('#ok').onclick=async()=>{if(!photo)return toast('사진을 골라 주세요');const pid=uid();await putP(pid,photo);D.body.push({id:uid(),date:el.querySelector('#bd').value||today(),pid});save();close();render();toast('사진을 저장했어요')};
+  el.querySelector('#ok').onclick=async()=>{if(!photo)return toast('사진을 골라 주세요');const pid=uid();await putP(pid,photo);D.body.push({id:uid(),date:el.querySelector('#bd').value||today(),pid});save();close();render();toast('사진을 저장했어요');maybeShare(el,{type:'body',text:'몸 변화 기록',blob:photo})};
  });
 }
 function cmp(){
@@ -383,11 +393,127 @@ const ACT={
  install:async()=>{if(!dip)return;dip.prompt();await dip.userChoice;dip=null;render()}
 };
 
+/* ── 함께(그룹 공유) — 로그인한 사람만, 같은 그룹 사람끼리만 보임 ── */
+const G={groups:[],cur:null,seg:'rank',posts:[],stats:[],unsub:[],loaded:false,busy:false};
+const FBok=()=>window.FB&&window.FB.ready;
+const me=()=>FBok()&&FB.auth.currentUser;
+const ago=ts=>{if(!ts)return'방금';const s=(Date.now()-ts.toMillis())/1000;return s<60?'방금':s<3600?`${Math.floor(s/60)}분 전`:s<86400?`${Math.floor(s/3600)}시간 전`:`${Math.floor(s/86400)}일 전`};
+const av=(url,name)=>url?`<img class="av" src="${esc(url)}" alt="" referrerpolicy="no-referrer">`:`<div class="av av0">${esc((name||'?').slice(0,1))}</div>`;
+async function toDataURL(blob,max=900,q=.72){
+ const bmp=await createImageBitmap(blob);const r=Math.min(1,max/Math.max(bmp.width,bmp.height));
+ const c=document.createElement('canvas');c.width=Math.round(bmp.width*r);c.height=Math.round(bmp.height*r);
+ c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q);
+}
+async function loadGroups(){
+ const u=me();if(!u)return;const F=FB.f;
+ await F.setDoc(F.doc(FB.db,'users',u.uid),{name:u.displayName||'이름 없음',photo:u.photoURL||''},{merge:true});
+ const s=await F.getDoc(F.doc(FB.db,'users',u.uid));const ids=(s.data()?.groups)||[];
+ const gs=[];for(const id of ids){const g=await F.getDoc(F.doc(FB.db,'groups',id));if(g.exists()&&(g.data().members||[]).includes(u.uid))gs.push({id,...g.data()})}
+ G.groups=gs;G.loaded=true;
+ const pj=sessionStorage.getItem('joinCode');if(pj){sessionStorage.removeItem('joinCode');await joinGroup(pj)}
+ syncNow();if(tab==='group')render();
+}
+function statsDoc(){
+ const ws=weights(),d=D.days[today()]||{meals:[],works:[],water:0};
+ return {name:me().displayName||'이름 없음',photo:me().photoURL||'',start:ws.length?ws[0].w:null,now:ws.length?ws[ws.length-1].w:null,goalW:+D.settings.goalWeight||null,
+  date:today(),kcal:sum(d.meals||[],'kcal'),goal:+D.settings.goalKcal||1800,water:d.water||0,workMin:sum(d.works||[],'min'),at:FB.f.serverTimestamp()};
+}
+let syncT;function syncSoon(){clearTimeout(syncT);syncT=setTimeout(syncNow,1500)}
+async function syncNow(){const u=me();if(!u||!G.groups.length)return;const F=FB.f,s=statsDoc();
+ for(const g of G.groups){try{await F.setDoc(F.doc(FB.db,'groups',g.id,'stats',u.uid),s)}catch(e){console.warn(e)}}}
+const CODE='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+async function createGroup(name){
+ const u=me(),F=FB.f;let id='';for(let i=0;i<6;i++)id+=CODE[Math.floor(Math.random()*CODE.length)];
+ await F.setDoc(F.doc(FB.db,'groups',id),{name,owner:u.uid,members:[u.uid],createdAt:F.serverTimestamp()});
+ await F.setDoc(F.doc(FB.db,'users',u.uid),{groups:F.arrayUnion(id)},{merge:true});
+ G.groups.push({id,name,owner:u.uid,members:[u.uid]});await syncNow();openGroup(id);
+}
+async function joinGroup(code){
+ code=String(code).trim().toUpperCase().replace(/[^A-Z0-9]/g,'');const u=me(),F=FB.f;
+ const ref=F.doc(FB.db,'groups',code);let g;
+ try{g=await F.getDoc(ref)}catch(e){return toast('그룹을 찾을 수 없어요')}
+ if(!g.exists())return toast('그런 코드의 그룹이 없어요');
+ if(!(g.data().members||[]).includes(u.uid))await F.updateDoc(ref,{members:F.arrayUnion(u.uid)});
+ await F.setDoc(F.doc(FB.db,'users',u.uid),{groups:F.arrayUnion(code)},{merge:true});
+ if(!G.groups.find(x=>x.id===code))G.groups.push({id:code,...g.data()});
+ await syncNow();toast(`«${g.data().name}» 그룹에 들어왔어요`);openGroup(code);
+}
+function closeGroup(){G.unsub.forEach(f=>f());G.unsub=[];G.cur=null;G.posts=[];G.stats=[]}
+function openGroup(id){
+ closeGroup();G.cur=id;tab='group';const F=FB.f;
+ G.unsub.push(F.onSnapshot(F.query(F.collection(FB.db,'groups',id,'posts'),F.orderBy('at','desc'),F.limit(40)),s=>{G.posts=s.docs.map(d=>({id:d.id,...d.data()}));if(tab==='group'&&G.cur===id)render()},e=>console.warn(e)));
+ G.unsub.push(F.onSnapshot(F.collection(FB.db,'groups',id,'stats'),s=>{G.stats=s.docs.map(d=>({uid:d.id,...d.data()}));if(tab==='group'&&G.cur===id)render()},e=>console.warn(e)));
+ render();
+}
+async function leaveGroup(){
+ const g=G.groups.find(x=>x.id===G.cur);if(!g||!confirm(`«${g.name}» 그룹에서 나갈까요? 내가 올린 글은 남아 있어요.`))return;
+ const u=me(),F=FB.f,id=g.id;closeGroup();
+ try{await F.deleteDoc(F.doc(FB.db,'groups',id,'stats',u.uid))}catch(e){}
+ await F.updateDoc(F.doc(FB.db,'groups',id),{members:F.arrayRemove(u.uid)});
+ await F.setDoc(F.doc(FB.db,'users',u.uid),{groups:F.arrayRemove(id)},{merge:true});
+ G.groups=G.groups.filter(x=>x.id!==id);render();toast('그룹에서 나왔어요');
+}
+async function postTo(gids,{type,text,kcal,blob}){
+ const u=me(),F=FB.f;const p={uid:u.uid,name:u.displayName||'이름 없음',photo:u.photoURL||'',type,text:text||'',kcal:+kcal||0,date:today(),at:F.serverTimestamp()};
+ if(blob)p.img=await toDataURL(blob);
+ for(const g of gids)await F.addDoc(F.collection(FB.db,'groups',g,'posts'),p);
+}
+const shareBox=(on)=>me()&&G.groups.length?`<label class="share"><input type="checkbox" id="sh" ${on?'checked':''}><span>그룹에도 올리기 <small>(${G.groups.map(g=>esc(g.name)).join(', ')})</small></span></label>`:'';
+async function maybeShare(el,data){const c=el.querySelector('#sh');if(c&&c.checked){try{await postTo(G.groups.map(g=>g.id),data);toast('그룹에도 올렸어요')}catch(e){toast('그룹에 올리지 못했어요')}}}
+
+V.group=()=>{
+ if(!FBok())return empty(navigator.onLine?'연결하는 중이에요…':'인터넷에 연결되면 쓸 수 있어요');
+ const u=me();
+ if(!u)return `<section class="card" style="text-align:center"><div class="mid" style="font-size:24px">같이 하면 오래가요</div><p class="sub">그룹을 만들어 친구·가족과 체중 변화, 식단 사진을 나눠 보세요.<br>내 기록은 내가 «올리기»를 고른 것과 요약 숫자만 그룹 사람에게 보여요.</p><button class="btn" data-act="login">${IC.users} Google로 로그인</button></section>`;
+ if(!G.loaded)return empty('불러오는 중이에요…');
+ if(!G.cur){
+  return `<section class="card"><div class="hrow"><div class="row" style="gap:12px;display:flex;align-items:center">${av(u.photoURL,u.displayName)}<div><div class="nm">${esc(u.displayName||'')}</div><div class="sub">로그인됨</div></div></div><button class="chip" data-act="logout">로그아웃</button></div></section>
+  ${G.groups.length?G.groups.map(g=>`<section class="card gcard" data-act="openG" data-id="${g.id}"><div class="hrow"><div><div class="gt">${esc(g.name)}</div><div class="sub">${(g.members||[]).length}명 · 코드 ${g.id}</div></div><span class="sub" style="font-size:24px">›</span></div></section>`).join(''):empty('아직 들어간 그룹이 없어요')}
+  <section class="card"><span class="lbl">새 그룹 만들기</span><div class="row2" style="margin-top:8px"><input id="gn" placeholder="예: 우리 가족 다이어트"><button class="btn" data-act="mkG" style="flex:0 0 96px">만들기</button></div>
+  <span class="lbl" style="display:block;margin-top:16px">초대 코드로 들어가기</span><div class="row2" style="margin-top:8px"><input id="gc" placeholder="6자리 코드" autocapitalize="characters" maxlength="6"><button class="btn ghost" data-act="joinG" style="flex:0 0 96px">들어가기</button></div></section>`;
+ }
+ const g=G.groups.find(x=>x.id===G.cur)||{name:'',id:G.cur};
+ const seg=`<div class="seg"><button data-act="gseg" data-v="rank" class="${G.seg==='rank'?'on':''}">순위</button><button data-act="gseg" data-v="feed" class="${G.seg==='feed'?'on':''}">피드</button></div>`;
+ const top=`<section class="card"><div class="hrow"><button class="x" data-act="backG" style="padding-left:0">‹</button><div class="grow"><div class="gt">${esc(g.name)}</div><div class="sub">코드 <b>${g.id}</b> · ${G.stats.length}명</div></div><button class="btn ghost" data-act="invite" style="width:auto;padding:10px 16px">초대</button></div></section>`;
+ let body='';
+ if(G.seg==='rank'){
+  const t=today(),rows=[...G.stats].map(s=>({...s,lost:s.start!=null&&s.now!=null?s.start-s.now:null})).sort((a,b)=>(b.lost??-99)-(a.lost??-99));
+  body=rows.length?`<section class="card">${rows.map((s,i)=>{const td=s.date===t;return `<div class="item"><b class="rk">${i+1}</b>${av(s.photo,s.name)}<div class="grow"><div class="nm">${esc(s.name)}${s.uid===u.uid?' <small>(나)</small>':''}</div><div class="sub">${td?`오늘 ${n0(s.kcal)}/${n0(s.goal)}kcal · 물 ${s.water}잔${s.workMin?` · 운동 ${s.workMin}분`:''}`:'오늘 기록 아직 없음'}</div></div><div style="text-align:right"><b class="${s.lost>0?'grn':''}">${s.lost==null?'−':(s.lost>0?'−':s.lost<0?'+':'')+Math.abs(s.lost).toFixed(1)+'kg'}</b><div class="sub">${s.now!=null?s.now.toFixed(1)+'kg':''}</div></div></div>`}).join('')}</section><div class="hint">감량은 각자 첫 체중 기록부터 지금까지예요</div>`:empty('아직 아무도 기록이 없어요');
+ }else{
+  body=`<button class="btn" data-act="postG">${IC.cam} 사진·한마디 올리기</button>`+(G.posts.length?G.posts.map(p=>`<section class="card post"><div class="hrow" style="justify-content:flex-start;gap:10px">${av(p.photo,p.name)}<div class="grow"><div class="nm">${esc(p.name)}</div><div class="sub">${ago(p.at)}${p.type==='meal'?' · 식단':p.type==='body'?' · 몸 변화':''}</div></div>${p.uid===u.uid?`<button class="x" data-act="delPost" data-id="${p.id}" aria-label="지우기">×</button>`:''}</div>${p.img?`<img class="pimg" src="${p.img}" alt="">`:''}${p.text||p.kcal?`<div class="ptxt">${esc(p.text)}${p.kcal?` <span class="sub">· ${n0(p.kcal)} kcal</span>`:''}</div>`:''}</section>`).join(''):empty('첫 글을 올려 보세요'));
+ }
+ return top+seg+body+`<button class="btn ghost" data-act="leaveG" style="background:none;color:var(--sub)">그룹 나가기</button>`;
+};
+function postSheet(){
+ let photo=null;
+ sheet(`<h2>그룹에 올리기</h2><span class="lbl">종류</span><div class="chips" id="pt"><button class="chip on" data-v="meal">식단</button><button class="chip" data-v="body">몸 변화</button><button class="chip" data-v="talk">한마디</button></div><span class="lbl">사진 (선택)</span>${pickHTML}<label class="lbl" for="ptx">한마디</label><input id="ptx" placeholder="예: 오늘 만 보 걸었어요!" maxlength="200"><button class="btn" id="ok">올리기</button>`,(el,close)=>{
+  let type='meal';chipSel(el,'#pt .chip',b=>type=b.dataset.v);photoPicker(el,b=>photo=b);
+  el.querySelector('#ok').onclick=async e=>{const text=el.querySelector('#ptx').value.trim();if(!text&&!photo)return toast('사진이나 한마디를 넣어 주세요');e.target.disabled=true;e.target.textContent='올리는 중…';
+   try{await postTo([G.cur],{type,text,blob:photo});close();toast('올렸어요')}catch(err){e.target.disabled=false;e.target.textContent='올리기';toast('올리지 못했어요')}};
+ });
+}
+Object.assign(ACT,{
+ login:async()=>{const F=FB.f,p=new F.GoogleAuthProvider();try{await F.signInWithPopup(FB.auth,p)}catch(e){if(/popup/.test(e.code||''))F.signInWithRedirect(FB.auth,p);else toast('로그인하지 못했어요')}},
+ logout:async()=>{if(!confirm('로그아웃할까요? 폰의 기록은 그대로 남아요.'))return;closeGroup();G.groups=[];G.loaded=false;await FB.f.signOut(FB.auth)},
+ mkG:async()=>{const n=$('#gn').value.trim();if(!n)return toast('그룹 이름을 넣어 주세요');try{await createGroup(n)}catch(e){toast('만들지 못했어요')}},
+ joinG:()=>{const c=$('#gc').value;if(c.trim().length<6)return toast('6자리 코드를 넣어 주세요');joinGroup(c).catch(()=>toast('들어가지 못했어요'))},
+ openG:b=>openGroup(b.dataset.id),
+ backG:()=>{closeGroup();render()},
+ gseg:b=>{G.seg=b.dataset.v;render()},
+ leaveG:()=>leaveGroup().catch(()=>toast('나가지 못했어요')),
+ postG:postSheet,
+ delPost:async b=>{if(!confirm('이 글을 지울까요?'))return;try{await FB.f.deleteDoc(FB.f.doc(FB.db,'groups',G.cur,'posts',b.dataset.id))}catch(e){toast('지우지 못했어요')}},
+ invite:async()=>{const g=G.groups.find(x=>x.id===G.cur),url=location.origin+location.pathname+'?join='+G.cur,txt=`다이어트 노트 «${g?.name||''}» 그룹에 같이 해요! 코드 ${G.cur}`;
+  if(navigator.share){try{await navigator.share({title:'다이어트 노트',text:txt,url})}catch(e){}}else{await navigator.clipboard.writeText(txt+'\n'+url);toast('초대 글을 복사했어요')}}
+});
+(()=>{const j=new URLSearchParams(location.search).get('join');if(j){sessionStorage.setItem('joinCode',j);history.replaceState(null,'',location.pathname);tab='group'}})();
+addEventListener('fb-auth',()=>{if(me())loadGroups().catch(e=>{console.warn(e);G.loaded=true;render()});else{G.loaded=false;render()}});
+
 function render(){
  const dated=tab==='home'||tab==='log',isT=cur===today();
  $('#dnav').style.visibility=dated?'visible':'hidden';$('#dn').disabled=isT;
  if(dated){$('#ht').textContent=isT?'오늘':fmt(cur).replace(/ \S+요일/,'');$('#hsub').textContent=isT?fmt(cur):fmt(cur).split(' ').pop()+' · 눌러서 오늘로'}
- else{$('#ht').textContent=TABS.find(t=>t.id===tab).n;$('#hsub').textContent=tab==='photo'?'폰 안에만 저장돼요':tab==='weight'?'변화 한눈에':'목표와 백업'}
+ else{$('#ht').textContent=TABS.find(t=>t.id===tab).n;$('#hsub').textContent=tab==='photo'?'폰 안에만 저장돼요':tab==='weight'?'변화 한눈에':tab==='group'?'친구·가족과 같이':'목표와 백업'}
  $('#m').innerHTML=V[tab]();
  $('#nav').innerHTML=TABS.map(t=>`<button data-tab="${t.id}" class="${t.id===tab?'on':''}">${TICON[t.id]}${t.n}</button>`).join('');
  hydrate();
@@ -396,7 +522,7 @@ function render(){
 $('#m').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&ACT[b.dataset.act])ACT[b.dataset.act](b)});
 $('#m').addEventListener('change',e=>{const k=e.target.dataset.set;if(k){D.settings[k]=e.target.value;save();toast('저장했어요')}});
 $('#m').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='hw')ACT.wsave()});
-$('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;sel=[];render();scrollTo(0,0)});
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(tab==='group'&&b.dataset.tab!=='group')closeGroup();tab=b.dataset.tab;sel=[];render();scrollTo(0,0)});
 $('#dp').onclick=()=>{cur=shift(cur,-1);render()};
 $('#dn').onclick=()=>{if(cur<today()){cur=shift(cur,1);render()}};
 $('#ht').onclick=$('#hsub').onclick=()=>{if(tab==='home'||tab==='log'){cur=today();render()}};
@@ -405,6 +531,15 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab==='ho
 navigator.storage?.persist?.();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js');
 render();
+</script>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js';
+import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,addDoc,collection,query,orderBy,limit,onSnapshot,serverTimestamp,arrayUnion,arrayRemove} from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js';
+const app=initializeApp({apiKey:"AIzaSyDtO7EKJJWg3p8jVtoDhbUin8PWPTFnPck",authDomain:"diet-note-29933.firebaseapp.com",projectId:"diet-note-29933",storageBucket:"diet-note-29933.firebasestorage.app",messagingSenderId:"1084510909219",appId:"1:1084510909219:web:d5001be8b17f8953099296"});
+const auth=getAuth(app),db=getFirestore(app);
+window.FB={ready:true,auth,db,f:{GoogleAuthProvider,signInWithPopup,signInWithRedirect,signOut,doc,getDoc,setDoc,updateDoc,deleteDoc,addDoc,collection,query,orderBy,limit,onSnapshot,serverTimestamp,arrayUnion,arrayRemove}};
+onAuthStateChanged(auth,()=>dispatchEvent(new Event('fb-auth')));
 </script>
 </body>
 </html>
